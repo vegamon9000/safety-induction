@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Safety Induction – Nhà máy Gò Dầu LUB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
@@ -25,6 +25,14 @@ h2{font-size:22px;margin:0 0 8px}
 .hint{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#3a3215;color:var(--accent);font-weight:600;font-size:15px}
 .hint.on{display:block}
 .player:fullscreen{border-radius:0;aspect-ratio:auto}
+.player:-webkit-full-screen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
+/* toàn màn hình giả cho iPhone (Safari không hỗ trợ) */
+.player.fakefs{position:fixed;inset:0;z-index:999;border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh}
+body.lock{overflow:hidden}
+.exitfs{display:none;position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:5;min-height:40px;padding:0 14px;background:rgba(0,0,0,.65);border-color:rgba(255,255,255,.3);color:#fff}
+.player.fakefs .exitfs,.player:fullscreen .exitfs{display:block}
+.rot{display:none;position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.65);color:#fff;padding:6px 12px;border-radius:8px;font-size:14px;white-space:nowrap;pointer-events:none}
+@media (orientation:portrait){.player.fakefs .rot{display:block}}
 .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:var(--bad);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 .bar{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
@@ -56,6 +64,8 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
       <div class="big"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
     </div>
     <div class="toast" id="toast">Không được tua video</div>
+    <button class="exitfs" id="exitFs">✕ Thoát toàn màn hình</button>
+    <div class="rot">↻ Xoay ngang điện thoại để xem to hơn</div>
   </div>
 
   <div class="bar">
@@ -125,11 +135,26 @@ $('shield').addEventListener('click', togglePlay);
 $('shield').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePlay(); } });
 
 const box = $('player');
-if (!box.requestFullscreen) $('btnFs').style.display = 'none';
-$('btnFs').addEventListener('click', () => {
-  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-  else box.requestFullscreen().catch(()=>{});
-});
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const setFake = on => { box.classList.toggle('fakefs', on); document.body.classList.toggle('lock', on); };
+const enterFs = () => {
+  const req = box.requestFullscreen || box.webkitRequestFullscreen;
+  if (req) {
+    try {
+      const p = req.call(box);
+      const lock = () => { try { screen.orientation.lock('landscape').catch(()=>{}); } catch(e) {} };
+      if (p && p.then) p.then(lock).catch(() => setFake(true)); else lock();
+      return;
+    } catch(e) {}
+  }
+  setFake(true);
+};
+const exitFs = () => {
+  if (box.classList.contains('fakefs')) { setFake(false); return; }
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+};
+$('btnFs').addEventListener('click', () => { (fsEl() || box.classList.contains('fakefs')) ? exitFs() : enterFs(); });
+$('exitFs').addEventListener('click', e => { e.stopPropagation(); exitFs(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && ready && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
 });
@@ -160,7 +185,7 @@ const onState = e => {
   if (e.data === S.ENDED) {
     if (duration && maxWatched >= duration - 3) {
       finished = true; save(); showDone();
-      if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+      exitFs();
       setTimeout(() => $('done').scrollIntoView({behavior:'smooth'}), 200);
     } else { player.seekTo(maxWatched, true); toast('Bạn chưa xem hết video'); }
   }
