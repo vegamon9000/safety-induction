@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Induction – Nhà máy Gò Dầu LUB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15171a;--card:#1f2226;--ink:#f3f4f5;--mute:#a3a8ae;--accent:#ffc61a;--ok:#2fbf71;--bad:#ff5a4e;--line:#353a40}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 56px}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--accent) 0 18px,#111 18px 36px)}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.15;margin:18px 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 18px}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#yt,.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.shield{position:absolute;inset:0;z-index:2;cursor:pointer;display:grid;place-items:center}
+.big{width:84px;height:84px;border-radius:50%;background:rgba(0,0,0,.6);border:3px solid var(--accent);display:grid;place-items:center}
+.big svg{width:34px;height:34px;fill:var(--accent);margin-left:6px}
+.player.playing .big{display:none}
+.shield.off{display:none}
+.hint{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#3a3215;color:var(--accent);font-weight:600;font-size:15px}
+.hint.on{display:block}
+.player:fullscreen{border-radius:0;aspect-ratio:auto}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:var(--bad);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.bar{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#111;border-color:var(--accent)}
+.prog{flex:1 1 200px;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s linear}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.note{margin-top:14px;padding:12px 14px;border-left:4px solid var(--accent);background:var(--card);border-radius:8px;color:var(--mute);font-size:15px}
+.done{display:none;margin-top:22px;padding:22px;border:2px solid var(--ok);border-radius:14px;background:var(--card);gap:22px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.done.on{display:grid}
+.done h2{color:var(--ok)}
+a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margin-top:10px;border-radius:10px;background:var(--ok);color:#06210f;font-weight:800;text-decoration:none;font-size:18px}
+.qr{background:#fff;padding:10px;border-radius:10px;line-height:0;display:inline-block}
+.qr-cap{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+@media(max-width:600px){.done{grid-template-columns:1fr}.qr-box{justify-self:center}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<main class="wrap">
+  <h1>Safety Induction – Nhà máy Gò Dầu LUB</h1>
+  <p class="sub">Vui lòng xem hết video đào tạo an toàn. Xem xong, link bài kiểm tra sẽ hiện ra bên dưới. Video không tua được, không tăng tốc được và sẽ tự dừng khi bạn chuyển sang tab hoặc ứng dụng khác.</p>
+
+  <div class="player" id="player">
+    <div id="yt"></div>
+    <div class="shield off" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
+      <div class="big"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
+    </div>
+    <div class="toast" id="toast">Không được tua video</div>
+  </div>
+
+  <div class="bar">
+    <button class="primary" id="btnPlay">▶ Bắt đầu xem</button>
+    <div class="prog" aria-hidden="true"><i id="progFill"></i></div>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <button id="btnFs">⛶ Toàn màn hình</button>
+  </div>
+
+  <div class="hint" id="hint">👉 Bấm trực tiếp vào nút ▶ ở giữa video để bắt đầu.</div>
+  <div class="note" id="status">Đã xem 0%. Link bài kiểm tra sẽ hiện ở đây khi bạn xem xong.</div>
+
+  <section class="done" id="done">
+    <div>
+      <h2>✔ Bạn đã xem xong video</h2>
+      <p style="margin:0;color:var(--mute)">Bấm nút bên dưới để làm bài kiểm tra. Bạn phải đạt bài kiểm tra thì mới được tính là hoàn thành Safety Induction.</p>
+      <a class="go" id="goForm" href="#" target="_blank" rel="noopener">Làm bài kiểm tra →</a>
+    </div>
+    <div class="qr-box"><div class="qr" id="qrForm"></div><div class="qr-cap">Hoặc quét mã bằng điện thoại</div></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ===== CẤU HÌNH ===== */
+const VID  = 'felBwBADpeo';
+const FORM_B64 = 'aHR0cHM6Ly9mb3Jtcy5jbG91ZC5taWNyb3NvZnQvZS9mRUd5c1R0RHlt';
+/* ==================== */
+
+const $ = id => document.getElementById(id);
+const dec = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; return atob(s); };
+const fmt = t => { t = Math.max(0, Math.floor(t)); return Math.floor(t/60) + ':' + String(t%60).padStart(2,'0'); };
+
+const KEY = 'induction_' + VID;
+let maxWatched = 0, duration = 0, finished = false, player = null, ready = false, toastTimer = null;
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); maxWatched = s.m || 0; finished = !!s.d; } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({m:maxWatched, d:finished})); } catch(e) {} };
+const toast = msg => { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2000); };
+
+const showDone = () => {
+  const url = dec(FORM_B64);
+  $('done').classList.add('on');
+  $('goForm').href = url;
+  $('qrForm').innerHTML = '';
+  try { new QRCode($('qrForm'), {text:url, width:150, height:150, correctLevel: QRCode.CorrectLevel.M}); } catch(e) { $('qrForm').parentNode.style.display = 'none'; }
+  $('status').textContent = 'Đã xem 100%. Bạn có thể làm bài kiểm tra bên dưới.';
+  $('progFill').style.width = '100%';
+};
+if (finished) showDone();
+
+let tryTimer = null;
+const togglePlay = () => {
+  if (!ready) return;
+  if (player.getPlayerState() === YT.PlayerState.PLAYING) { player.pauseVideo(); return; }
+  player.playVideo();
+  clearTimeout(tryTimer);
+  tryTimer = setTimeout(() => {
+    if (player.getPlayerState() !== YT.PlayerState.PLAYING) {
+      $('shield').classList.add('off');   /* let the viewer tap YouTube's own play button */
+      $('hint').classList.add('on');
+    }
+  }, 1200);
+};
+$('btnPlay').addEventListener('click', togglePlay);
+$('shield').addEventListener('click', togglePlay);
+$('shield').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePlay(); } });
+
+const box = $('player');
+if (!box.requestFullscreen) $('btnFs').style.display = 'none';
+$('btnFs').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else box.requestFullscreen().catch(()=>{});
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && ready && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
+});
+
+const tick = () => {
+  if (!ready) return;
+  const cur = player.getCurrentTime() || 0;
+  duration = player.getDuration() || duration;
+  if (cur > maxWatched + 2) { player.seekTo(maxWatched, true); toast('Không được tua video'); return; }
+  if (cur > maxWatched) maxWatched = cur;
+  if (player.getPlaybackRate && player.getPlaybackRate() !== 1) { player.setPlaybackRate(1); toast('Không được tăng tốc video'); }
+  if (duration) {
+    const pct = Math.min(100, maxWatched / duration * 100);
+    if (!finished) {
+      $('progFill').style.width = pct + '%';
+      $('status').textContent = 'Đã xem ' + Math.floor(pct) + '%. Link bài kiểm tra sẽ hiện ở đây khi bạn xem xong.';
+    }
+    $('time').textContent = fmt(cur) + ' / ' + fmt(duration);
+  }
+  save();
+};
+
+const onState = e => {
+  const S = YT.PlayerState;
+  box.classList.toggle('playing', e.data === S.PLAYING);
+  if (e.data === S.PLAYING) { $('shield').classList.remove('off'); $('hint').classList.remove('on'); }
+  $('btnPlay').textContent = e.data === S.PLAYING ? '❚❚ Tạm dừng' : (maxWatched > 1 ? '▶ Xem tiếp' : '▶ Bắt đầu xem');
+  if (e.data === S.ENDED) {
+    if (duration && maxWatched >= duration - 3) {
+      finished = true; save(); showDone();
+      if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+      setTimeout(() => $('done').scrollIntoView({behavior:'smooth'}), 200);
+    } else { player.seekTo(maxWatched, true); toast('Bạn chưa xem hết video'); }
+  }
+};
+
+/* Tự tạo iframe với referrerpolicy để YouTube không báo lỗi 153 khi nằm trong Google Sites / điện thoại */
+{
+  const q = new URLSearchParams({enablejsapi:1, controls:0, disablekb:1, fs:0, rel:0, modestbranding:1, playsinline:1, iv_load_policy:3, start:Math.floor(maxWatched)});
+  if (location.origin && location.origin !== 'null') q.set('origin', location.origin);
+  try { q.set('widget_referrer', location.href); } catch(e) {}
+  const ifr = document.createElement('iframe');
+  ifr.id = 'yt';
+  ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  ifr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+  ifr.setAttribute('title', 'Video đào tạo an toàn');
+  ifr.src = 'https://www.youtube.com/embed/' + VID + '?' + q.toString();
+  $('yt').replaceWith(ifr);
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    events: {
+      onReady: () => { ready = true; duration = player.getDuration(); tick(); if (maxWatched > 1) $('btnPlay').textContent = '▶ Xem tiếp'; },
+      onStateChange: onState,
+      onPlaybackRateChange: () => { if (player.getPlaybackRate() !== 1) player.setPlaybackRate(1); },
+      onError: () => { $('status').textContent = 'Không tải được video. Hãy kiểm tra mạng hoặc báo người phụ trách.'; }
+    }
+  });
+  setInterval(tick, 500);
+};
+const s = document.createElement('script');
+s.src = 'https://www.youtube.com/iframe_api';
+document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
