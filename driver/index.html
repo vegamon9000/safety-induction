@@ -22,6 +22,10 @@ h2{font-size:22px;margin:0 0 8px}
 .big svg{width:34px;height:34px;fill:var(--accent);margin-left:6px}
 .player.playing .big{display:none}
 .shield.off{display:none}
+/* chặn tiêu đề, logo, "Watch on YouTube" khi chưa phát lần đầu */
+.blk{display:none;position:absolute;left:0;right:0;z-index:3;background:transparent}
+.blk.t{top:0;height:24%}.blk.b{bottom:0;height:24%}
+.shield.off ~ .blk{display:block}
 .hint{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#3a3215;color:var(--accent);font-weight:600;font-size:15px}
 .hint.on{display:block}
 .player:fullscreen{border-radius:0;aspect-ratio:auto}
@@ -63,6 +67,7 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
     <div class="shield off" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
       <div class="big"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
     </div>
+    <div class="blk t"></div><div class="blk b"></div>
     <div class="toast" id="toast">Không được tua video</div>
     <button class="exitfs" id="exitFs">✕ Thoát toàn màn hình</button>
     <div class="rot">↻ Xoay ngang điện thoại để xem to hơn</div>
