@@ -64,7 +64,7 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
 
   <div class="player" id="player">
     <div id="yt"></div>
-    <div class="shield off" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
+    <div class="shield" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
       <div class="big"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
     </div>
     <div class="blk t"></div><div class="blk b"></div>
@@ -77,6 +77,7 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
     <button class="primary" id="btnPlay">▶ Bắt đầu xem</button>
     <div class="prog" aria-hidden="true"><i id="progFill"></i></div>
     <span class="time" id="time">0:00 / 0:00</span>
+    <button id="btnMute" style="display:none">🔇 Bật tiếng</button>
     <button id="btnFs">⛶ Toàn màn hình</button>
   </div>
 
@@ -97,7 +98,7 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
 <script>
 {
 /* ===== CẤU HÌNH ===== */
-const VID  = 'EJ8IoRauqLE';
+const VID  = 'Zi9Nzu-q4no';
 const FORM_B64 = 'aHR0cHM6Ly9mb3Jtcy5jbG91ZC5taWNyb3NvZnQvZS8xUWdkTmVOWVA4';
 /* ==================== */
 
@@ -130,12 +131,20 @@ const togglePlay = () => {
   clearTimeout(tryTimer);
   tryTimer = setTimeout(() => {
     if (player.getPlayerState() !== YT.PlayerState.PLAYING) {
-      $('shield').classList.add('off');   /* let the viewer tap YouTube's own play button */
+      /* trình duyệt chặn phát có tiếng: phát không tiếng, người xem bấm "Bật tiếng" */
+      player.mute(); player.playVideo();
+      $('btnMute').style.display = '';
+      $('hint').textContent = '🔇 Video đang phát không tiếng. Bấm nút "Bật tiếng" bên dưới video.';
       $('hint').classList.add('on');
     }
   }, 1200);
 };
 $('btnPlay').addEventListener('click', togglePlay);
+$('btnMute').addEventListener('click', () => {
+  if (!ready) return;
+  player.unMute(); player.setVolume(100);
+  setTimeout(() => { if (!player.isMuted()) { $('btnMute').style.display = 'none'; $('hint').classList.remove('on'); } }, 400);
+});
 $('shield').addEventListener('click', togglePlay);
 $('shield').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePlay(); } });
 
@@ -185,7 +194,7 @@ const tick = () => {
 const onState = e => {
   const S = YT.PlayerState;
   box.classList.toggle('playing', e.data === S.PLAYING);
-  if (e.data === S.PLAYING) { $('shield').classList.remove('off'); $('hint').classList.remove('on'); }
+  if (e.data === S.PLAYING && !player.isMuted()) { $('hint').classList.remove('on'); $('btnMute').style.display = 'none'; }
   $('btnPlay').textContent = e.data === S.PLAYING ? '❚❚ Tạm dừng' : (maxWatched > 1 ? '▶ Xem tiếp' : '▶ Bắt đầu xem');
   if (e.data === S.ENDED) {
     if (duration && maxWatched >= duration - 3) {
