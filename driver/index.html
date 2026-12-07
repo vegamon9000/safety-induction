@@ -24,7 +24,12 @@ h2{font-size:22px;margin:0 0 8px}
 .shield.off{display:none}
 /* chặn tiêu đề, logo, "Watch on YouTube" khi chưa phát lần đầu */
 .blk{display:none;position:absolute;left:0;right:0;z-index:3;background:transparent}
-.blk.t{top:0;height:24%}.blk.b{bottom:0;height:24%}
+.blk.t{top:0;height:30%}.blk.b{bottom:0;height:30%}
+.blk.l,.blk.r{top:30%;height:40%;width:38%}.blk.l{left:0;right:auto}.blk.r{right:0;left:auto}
+.ring{display:none;position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border:3px solid var(--accent);border-radius:50%;z-index:3;pointer-events:none;animation:pulse 1.4s ease-out infinite}
+.shield.off ~ .ring{display:block}
+@keyframes pulse{from{transform:scale(.8);opacity:1}to{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
 .shield.off ~ .blk{display:block}
 .hint{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#3a3215;color:var(--accent);font-weight:600;font-size:15px}
 .hint.on{display:block}
@@ -64,10 +69,10 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
 
   <div class="player" id="player">
     <div id="yt"></div>
-    <div class="shield" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
+    <div class="shield off" id="shield" aria-label="Phát / tạm dừng" role="button" tabindex="0">
       <div class="big"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></div>
     </div>
-    <div class="blk t"></div><div class="blk b"></div>
+    <div class="blk t"></div><div class="blk b"></div><div class="blk l"></div><div class="blk r"></div><div class="ring"></div>
     <div class="toast" id="toast">Không được tua video</div>
     <button class="exitfs" id="exitFs">✕ Thoát toàn màn hình</button>
     <div class="rot">↻ Xoay ngang điện thoại để xem to hơn</div>
@@ -81,7 +86,7 @@ a.go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;margi
     <button id="btnFs">⛶ Toàn màn hình</button>
   </div>
 
-  <div class="hint" id="hint">👉 Bấm trực tiếp vào nút ▶ ở giữa video để bắt đầu.</div>
+  <div class="hint on" id="hint">👉 Chạm vào nút ▶ ở giữa video (vòng tròn vàng) để bắt đầu xem.</div>
   <div class="note" id="status">Đã xem 0%. Link bài kiểm tra sẽ hiện ở đây khi bạn xem xong.</div>
 
   <section class="done" id="done">
@@ -131,9 +136,9 @@ const togglePlay = () => {
   clearTimeout(tryTimer);
   tryTimer = setTimeout(() => {
     if (player.getPlayerState() !== YT.PlayerState.PLAYING) {
-      /* trình duyệt chặn phát có tiếng: phát không tiếng, người xem bấm "Bật tiếng" */
-      player.mute(); player.playVideo();
-      $('hint').textContent = '🔇 Video đang phát không tiếng. Bấm nút "Bật tiếng" bên dưới video.';
+      /* điện thoại chặn phát có tiếng từ nút ngoài: mở ô giữa video để người xem chạm nút ▶ một lần */
+      $('shield').classList.add('off');
+      $('hint').textContent = '👉 Chạm vào nút ▶ ở giữa video (vòng tròn vàng) để bắt đầu có tiếng.';
       $('hint').classList.add('on');
     }
   }, 1200);
@@ -194,7 +199,7 @@ const tick = () => {
 const onState = e => {
   const S = YT.PlayerState;
   box.classList.toggle('playing', e.data === S.PLAYING);
-  if (e.data === S.PLAYING && !player.isMuted()) $('hint').classList.remove('on');
+  if (e.data === S.PLAYING) { $('shield').classList.remove('off'); $('hint').classList.remove('on'); clearTimeout(tryTimer); }
   syncMute();
   $('btnPlay').textContent = e.data === S.PLAYING ? '❚❚ Tạm dừng' : (maxWatched > 1 ? '▶ Xem tiếp' : '▶ Bắt đầu xem');
   if (e.data === S.ENDED) {
